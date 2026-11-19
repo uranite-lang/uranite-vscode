@@ -260,7 +260,7 @@
                 },
                 {
                     "name": "storage.modifier.urn",
-                    "match": "\\b(virtual|override|abstract|final|Readonly|static|const|mut|ref|own|move|addressof|unsafe|native)\\b"
+                    "match": "\\b(virtual|override|abstract|final|Readonly|static|const|mut|ref|own|move|addressof|unsafe|native|naked)\\b"
                 },
                 {
                     "name": "keyword.operator.logical.compound.urn",
