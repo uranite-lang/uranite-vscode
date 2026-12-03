@@ -40,11 +40,12 @@ const node_1 = require("vscode-languageclient/node");
 let languageClient;
 let serverOutputChannel;
 let serverStatusBarItem;
-function resolveServerBinaryPath(extensionContext) {
+function resolveServerBinaryPath(_extensionContext) {
+    var _a;
     const configuredPath = vscode_1.workspace
         .getConfiguration("uranite")
         .get("lspPath", "");
-    if (configuredPath && fs.existsSync(configuredPath)) {
+    if (configuredPath && configuredPath.length > 0 && fs.existsSync(configuredPath)) {
         return configuredPath;
     }
     const globalPaths = [
@@ -54,10 +55,20 @@ function resolveServerBinaryPath(extensionContext) {
     ];
     for (const globalPath of globalPaths) {
         if (fs.existsSync(globalPath)) {
-            return globalPath;
+            return fs.realpathSync(globalPath);
         }
     }
-    return undefined;
+    const pathEnv = (_a = process.env.PATH) !== null && _a !== void 0 ? _a : "";
+    for (const dir of pathEnv.split(path.delimiter)) {
+        if (dir.length === 0) {
+            continue;
+        }
+        const candidate = path.join(dir, "uranite-lsp");
+        if (fs.existsSync(candidate)) {
+            return fs.realpathSync(candidate);
+        }
+    }
+    return "uranite-lsp";
 }
 let restartInProgress = false;
 function selectLspBinaryPath() {
@@ -142,8 +153,18 @@ function startLanguageServer(extensionContext) {
         const traceLevel = vscode_1.workspace
             .getConfiguration("uranite")
             .get("trace.server", "off");
+        const fileWatcher = vscode_1.workspace.createFileSystemWatcher("**/*.urn");
+        const manifestWatcher = vscode_1.workspace.createFileSystemWatcher("**/uranite.yaml");
+        const lockWatcher = vscode_1.workspace.createFileSystemWatcher("**/uranite.lock");
+        extensionContext.subscriptions.push(fileWatcher, manifestWatcher, lockWatcher);
+        for (const watcher of [manifestWatcher, lockWatcher]) {
+            extensionContext.subscriptions.push(watcher.onDidChange(() => restartLanguageServer(extensionContext)), watcher.onDidCreate(() => restartLanguageServer(extensionContext)), watcher.onDidDelete(() => restartLanguageServer(extensionContext)));
+        }
         const clientOptions = {
             documentSelector: [{ scheme: "file", language: "uranite" }],
+            synchronize: {
+                fileEvents: [fileWatcher, manifestWatcher, lockWatcher],
+            },
             outputChannel: serverOutputChannel,
             traceOutputChannel: serverOutputChannel,
             initializationOptions: {
@@ -222,6 +243,7 @@ function activate(extensionContext) {
                 restartLanguageServer(extensionContext);
             }
         }));
+        // moved to startLanguageServer
         yield startLanguageServer(extensionContext);
     });
 }
