@@ -2,3 +2,5 @@
 # Disable Fucking Node Modules
 node_modules
 
+# Disable Fucking VSCode Settings
+.vscode
