@@ -89,7 +89,8 @@
                     "keyword": ["keyword.other.uranite"],
                     "string": ["string.quoted.uranite"],
                     "number": ["constant.numeric.uranite"],
-                    "operator": ["keyword.operator.uranite"]
+                    "operator": ["keyword.operator.uranite"],
+                    "comment": ["comment.line.uranite"]
                 }
             }
         ],
